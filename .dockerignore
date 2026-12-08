@@ -1,0 +1,7 @@
+.git
+.idea
+target
+frontend
+*.iml
+.env
+.env.*

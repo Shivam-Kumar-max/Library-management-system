@@ -34,7 +34,7 @@ public class BorrowService {
 
     @Transactional
     public BorrowRecord issueBook(Long bookId, Long memberId) {
-        Book book = (Book)this.bookRepository.findById(bookId).orElseThrow(() -> new IllegalArgumentException("Book not found with id: " + bookId));
+        Book book = (Book)this.bookRepository.findLockedById(bookId).orElseThrow(() -> new IllegalArgumentException("Book not found with id: " + bookId));
         Member member = (Member)this.memberRepository.findById(memberId).orElseThrow(() -> new IllegalArgumentException("Member not found with id: " + memberId));
         if (book.getAvailableCopies() <= 0) {
             throw new IllegalStateException("No available copies of " + book.getTitle() + " to issue");
@@ -52,13 +52,13 @@ public class BorrowService {
 
     @Transactional
     public BorrowRecord returnBook(Long recordId) {
-        BorrowRecord record = (BorrowRecord)this.borrowRepository.findById(recordId).orElseThrow(() -> new IllegalArgumentException("Borrow record not found with id: " + recordId));
+        BorrowRecord record = (BorrowRecord)this.borrowRepository.findLockedById(recordId).orElseThrow(() -> new IllegalArgumentException("Borrow record not found with id: " + recordId));
         if (record.getStatus() == BorrowRecord.BorrowStatus.RETURNED) {
             return record;
         } else {
             record.setStatus(BorrowRecord.BorrowStatus.RETURNED);
             record.setReturnDate(LocalDate.now());
-            Book book = record.getBook();
+            Book book = bookRepository.findLockedById(record.getBook().getId()).orElseThrow(() -> new IllegalArgumentException("Book not found"));
             book.setAvailableCopies(Math.min(book.getTotalCopies(), book.getAvailableCopies() + 1));
             this.bookRepository.save(book);
             return (BorrowRecord)this.borrowRepository.save(record);

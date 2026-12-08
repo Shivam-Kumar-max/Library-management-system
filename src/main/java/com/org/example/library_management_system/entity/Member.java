@@ -42,7 +42,7 @@ public class Member {
             cascade = {CascadeType.ALL},
             fetch = FetchType.LAZY
     )
-    private List<BorrowRecord> borrowRecords = new ArrayList();
+    private List<BorrowRecord> borrowRecords = new ArrayList<>();
 
     public Member() {
     }
