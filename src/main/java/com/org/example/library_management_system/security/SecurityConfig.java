@@ -16,10 +16,11 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import jakarta.servlet.DispatcherType;
 
 import java.util.List;
 
@@ -32,15 +33,16 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
                 .addFilterBefore(new ApiCsrfFilter(), CsrfFilter.class)
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(
-                                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/auth/csrf"),
-                                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/auth/setup"),
-                                PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/auth/login"),
-                                PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/auth/register"),
-                                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/"),
-                                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/index.html"),
-                                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/assets/**"),
-                                PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/favicon.ico"))
+                                endpoint(HttpMethod.GET, "/api/auth/csrf"),
+                                endpoint(HttpMethod.GET, "/api/auth/setup"),
+                                endpoint(HttpMethod.POST, "/api/auth/login"),
+                                endpoint(HttpMethod.POST, "/api/auth/register"),
+                                endpoint(HttpMethod.GET, "/"),
+                                endpoint(HttpMethod.GET, "/index.html"),
+                                endpoint(HttpMethod.GET, "/assets/**"),
+                                endpoint(HttpMethod.GET, "/favicon.ico"))
                         .permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().authenticated())
@@ -50,6 +52,20 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; frame-ancestors 'none'; object-src 'none'"))
                         .frameOptions(frame -> frame.deny()))
                 .build();
+    }
+
+    private RequestMatcher endpoint(HttpMethod method, String path) {
+        return request -> {
+            String requestPath = request.getRequestURI().substring(request.getContextPath().length());
+            boolean pathMatches;
+            if (path.endsWith("/**")) {
+                String basePath = path.substring(0, path.length() - 3);
+                pathMatches = requestPath.equals(basePath) || requestPath.startsWith(basePath + "/");
+            } else {
+                pathMatches = path.equals(requestPath);
+            }
+            return method.name().equals(request.getMethod()) && pathMatches;
+        };
     }
 
     @Bean
