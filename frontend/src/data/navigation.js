@@ -4,4 +4,5 @@ export const pages = [
   { id: 'members', title: 'Members', icon: '♙' },
   { id: 'categories', title: 'Categories', icon: '◈' },
   { id: 'loans', title: 'Loans', icon: '↗' },
+  { id: 'profile', title: 'Profile', icon: '◎' },
 ];

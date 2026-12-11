@@ -8,7 +8,7 @@ export function AuthScreen({ registrationAvailable, onAuth, theme, onToggleTheme
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const register = mode === 'register' && registrationAvailable;
+  const register = mode === 'register';
 
   async function submit(event) {
     event.preventDefault();
@@ -34,6 +34,10 @@ export function AuthScreen({ registrationAvailable, onAuth, theme, onToggleTheme
       <ThemeToggle theme={theme} onToggle={onToggleTheme} className="auth-theme-toggle" />
       <section className="auth-card">
         <Brand dark />
+        <div className="auth-tabs" role="tablist" aria-label="Account access">
+          <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setError(''); }}>Sign in</button>
+          <button type="button" role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'active' : ''} onClick={() => { setMode('register'); setError(''); }}>Create account</button>
+        </div>
         <p className="eyebrow">LIBRARY MANAGEMENT</p>
         <h1>{register ? 'Create your account' : 'Welcome back'}</h1>
         <p className="text-secondary mb-4">{register ? 'Set up your secure library workspace.' : 'Sign in to manage your collection.'}</p>
@@ -44,14 +48,9 @@ export function AuthScreen({ registrationAvailable, onAuth, theme, onToggleTheme
           <Field label="Password" name="password" type="password" minLength={register ? 10 : 1} autoComplete={register ? 'new-password' : 'current-password'} />
           <button className="btn btn-dark btn-lg mt-2" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}</button>
         </form>
-        {registrationAvailable && (
-          <p className="text-secondary small mt-4 mb-0">
-            {register ? 'Already have an account?' : 'First time here?'}{' '}
-            <button className="link-button" type="button" onClick={() => { setMode(register ? 'login' : 'register'); setError(''); }}>
-              {register ? 'Sign in' : 'Create the first account'}
-            </button>
-          </p>
-        )}
+        <p className="text-secondary small mt-4 mb-0">{register ? 'Already have an account?' : 'New to the library?'}{' '}
+          <button className="link-button" type="button" onClick={() => { setMode(register ? 'login' : 'register'); setError(''); }}>{register ? 'Sign in' : 'Create account'}</button>
+        </p>
       </section>
     </main>
   );

@@ -1,10 +1,14 @@
 import React from 'react';
 import { Actions, DataTable, EmptyState, SectionHeading, StatusBadge } from '../components/Common.jsx';
 
-export function BooksPage({ books, query, setQuery, onAdd, onEdit, onDelete }) {
+export function BooksPage({ books, query, setQuery, onSearch, onClear, onAdd, onEdit, onDelete }) {
   return <>
     <SectionHeading title="Collection" subtitle={`${books.length} ${books.length === 1 ? 'title' : 'titles'} in your catalogue`}>
-      <input className="form-control search-box" placeholder="Search title or author" aria-label="Search books" value={query} onChange={event => setQuery(event.target.value)} />
+      <form className="book-search" role="search" onSubmit={onSearch}>
+        <input className="form-control search-box" placeholder="Search title or author" aria-label="Search books" value={query} onChange={event => setQuery(event.target.value)} />
+        <button className="btn btn-outline-secondary btn-sm" type="submit">Search</button>
+        {query && <button className="btn btn-light btn-sm" type="button" onClick={onClear}>Clear</button>}
+      </form>
       <button className="btn btn-dark btn-sm" onClick={onAdd}>+ Add book</button>
     </SectionHeading>
     {books.length ? <DataTable columns={['Title', 'Category', 'Copies', '']}>

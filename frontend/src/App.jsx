@@ -6,6 +6,7 @@ import { RecordModal } from './components/RecordModal.jsx';
 import { ThemeToggle } from './components/ThemeToggle.jsx';
 import { Dashboard } from './pages/Dashboard.jsx';
 import { BooksPage, CategoriesPage, LoansPage, MembersPage } from './pages/LibraryPages.jsx';
+import { ProfilePage } from './pages/ProfilePage.jsx';
 import { pages } from './data/navigation.js';
 
 const emptyData = { books: [], members: [], categories: [], loans: [] };
@@ -17,6 +18,7 @@ export default function App() {
   const [data, setData] = useState(emptyData);
   const [summary, setSummary] = useState({ books: 0, members: 0, categories: 0, loans: 0 });
   const [query, setQuery] = useState('');
+  const [searchText, setSearchText] = useState('');
   const [loading, setLoading] = useState(false);
   const [pageError, setPageError] = useState('');
   const [notice, setNotice] = useState(null);
@@ -24,7 +26,7 @@ export default function App() {
   const [reload, setReload] = useState(0);
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!user || page === 'profile') return;
     setLoading(true);
     setPageError('');
     try {
@@ -81,7 +83,9 @@ export default function App() {
 
   const showNotice = useCallback((message, type = 'success') => setNotice({ message, type }), []);
   const toggleTheme = useCallback(() => setTheme(current => current === 'light' ? 'dark' : 'light'), []);
-  const changePage = useCallback(nextPage => { setPage(nextPage); setQuery(''); }, []);
+  const changePage = useCallback(nextPage => { setPage(nextPage); setQuery(''); setSearchText(''); }, []);
+  const searchBooks = useCallback(event => { event.preventDefault(); setQuery(searchText.trim()); }, [searchText]);
+  const clearBookSearch = useCallback(() => { setQuery(''); setSearchText(''); }, []);
   const openModal = useCallback((resource, values = {}) => setModalRecord({ resource, values }), []);
   const closeModal = useCallback(() => setModalRecord(null), []);
   const refreshPage = useCallback(() => setReload(value => value + 1), []);
@@ -125,17 +129,19 @@ export default function App() {
 
   const view = useMemo(() => {
     if (page === 'dashboard') return <Dashboard summary={summary} loans={data.loans} onNavigate={changePage} />;
-    if (page === 'books') return <BooksPage books={data.books} query={query} setQuery={setQuery} onAdd={() => openModal('books')} onEdit={book => openModal('books', book)} onDelete={(id, label) => deleteRecord('books', id, label)} />;
+    if (page === 'books') return <BooksPage books={data.books} query={searchText} setQuery={setSearchText} onSearch={searchBooks} onClear={clearBookSearch} onAdd={() => openModal('books')} onEdit={book => openModal('books', book)} onDelete={(id, label) => deleteRecord('books', id, label)} />;
     if (page === 'members') return <MembersPage members={data.members} onAdd={() => openModal('members')} onEdit={member => openModal('members', member)} onDelete={(id, label) => deleteRecord('members', id, label)} />;
     if (page === 'categories') return <CategoriesPage categories={data.categories} onAdd={() => openModal('categories')} onDelete={(id, label) => deleteRecord('categories', id, label)} />;
-    return <LoansPage loans={data.loans} onAdd={() => openModal('loans')} onReturn={returnBook} />;
-  }, [page, summary, data, query, changePage, openModal, deleteRecord]);
+    if (page === 'loans') return <LoansPage loans={data.loans} onAdd={() => openModal('loans')} onReturn={returnBook} />;
+    if (page === 'profile') return <ProfilePage user={user} />;
+    return null;
+  }, [page, summary, data, query, searchText, searchBooks, clearBookSearch, user, changePage, openModal, deleteRecord]);
 
   if (!user) return <AuthScreen registrationAvailable={registrationAvailable} onAuth={setUser} theme={theme} onToggleTheme={toggleTheme} />;
   const title = pages.find(item => item.id === page)?.title || 'Overview';
 
   return <div className="app-shell">
-    <Sidebar user={user} page={page} onNavigate={changePage} onSignOut={signOut} />
+    <Sidebar user={user} page={page} onNavigate={changePage} onSignOut={signOut} onProfile={() => changePage('profile')} />
     <main className="main-panel">
       <header className="topbar"><div><span className="eyebrow">LIBRARY WORKSPACE</span><h1>{title}</h1></div><div className="topbar-tools"><div className="topbar-date">{new Intl.DateTimeFormat(undefined, { dateStyle: 'full' }).format(new Date())}</div><ThemeToggle theme={theme} onToggle={toggleTheme} /></div></header>
       {notice && <div className={`alert alert-${notice.type === 'error' ? 'danger' : 'success'}`} role="status">{notice.message}</div>}

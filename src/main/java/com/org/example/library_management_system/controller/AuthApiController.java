@@ -39,12 +39,11 @@ public class AuthApiController {
     public CsrfToken csrf(CsrfToken token) { return token; }
 
     @GetMapping("/setup")
-    public SetupView setup() { return new SetupView(users.count() == 0); }
+    public SetupView setup() { return new SetupView(true); }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public synchronized UserView register(@Valid @RequestBody RegisterRequest body, HttpServletRequest request, HttpServletResponse response) {
-        if (users.count() > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Account setup is already complete");
         String email = body.email().trim().toLowerCase();
         if (users.existsByEmail(email)) throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with this email already exists");
         AppUser user = new AppUser();
